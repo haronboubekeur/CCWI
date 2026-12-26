@@ -1,0 +1,168 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --canvas: #fff7fa;
+  --surface: #ffffff;
+  --surface-soft: #fdecf3;
+  --surface-elevated: #fff9fc;
+  --hairline: #f3d5e2;
+  --hairline-strong: #e8b8cd;
+  --ink: #3a2330;
+  --ink-muted: #6e4f60;
+  --ink-subtle: #967387;
+  --accent: #d9468f;
+  --accent-hover: #be3278;
+  --accent-soft: #fce7f3;
+  --accent-ink: #ffffff;
+  --safe: #15803d;
+  --safe-soft: #dcfce7;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --block: #be123c;
+  --block-soft: #ffe4e6;
+  --unknown: #6e4f60;
+  --unknown-soft: #f5e6ed;
+  --scrim: rgba(58, 35, 48, 0.45);
+}
+
+.dark {
+  --canvas: #160f15;
+  --surface: #211620;
+  --surface-soft: #2b1d29;
+  --surface-elevated: #31212f;
+  --hairline: #3f2a3c;
+  --hairline-strong: #573a53;
+  --ink: #fceef4;
+  --ink-muted: #cbb0c0;
+  --ink-subtle: #9f8194;
+  --accent: #f472b6;
+  --accent-hover: #f9a8d4;
+  --accent-soft: rgba(244, 114, 182, 0.16);
+  --accent-ink: #1b0f17;
+  --safe: #4ade80;
+  --safe-soft: rgba(74, 222, 128, 0.14);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.15);
+  --block: #fb7185;
+  --block-soft: rgba(251, 113, 133, 0.16);
+  --unknown: #cbb0c0;
+  --unknown-soft: rgba(203, 176, 192, 0.14);
+  --scrim: rgba(12, 7, 11, 0.72);
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    scroll-behavior: smooth;
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: "Outfit", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  }
+
+  .font-mono-num {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+
+  button, a, select, input, textarea {
+    outline-color: var(--accent);
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--surface-soft) 25%,
+    var(--hairline) 50%,
+    var(--surface-soft) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer,
+  .animate-fade-in-up {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Console / TV browser performance: skip layout & paint for offscreen shelves */
+.lazy-shelf {
+  content-visibility: auto;
+  contain-intrinsic-size: 320px;
+}
+
+/* Crisp D-pad / Xbox controller focus visibility */
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* TV / Xbox Lite Mode: eliminate expensive GPU blur filters, shadows, and animations */
+.lite-mode * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
+
+.lite-mode header,
+.lite-mode nav {
+  background-color: var(--surface) !important;
+}
+
+.lite-mode .shadow-lg,
+.lite-mode .shadow-xl,
+.lite-mode .shadow-2xl {
+  box-shadow: none !important;
+}
+
+.lite-mode :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Can Chelsea Watch It",
+  "description": "A cozy Letterboxd-style movie and TV watchlist, DoesTheDogDie safety screener, and Watch Together streaming platform in a Hello Kitty & My Melody pink day/night theme.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "Shared profile settings, theme preference, auto-save mode, DTDD category rules, embed server templates, server reliability stats, and Four Favorites.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "autoSave": { "type": "boolean" },
+        "minVoteThreshold": { "type": "number" },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "categoryRulesJson": { "type": "string", "maxLength": 20000 },
+        "serversJson": { "type": "string", "maxLength": 20000 },
+        "serverStatsJson": { "type": "string", "maxLength": 20000 },
+        "fourFavoritesJson": { "type": "string", "maxLength": 12000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "theme", "autoSave", "minVoteThreshold", "displayName", "categoryRulesJson", "serversJson", "serverStatsJson", "fourFavoritesJson", "updatedAt"]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "Saved movie or TV show in the shared watchlist.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaKey": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tmdbId": { "type": "number" },
+        "imdbId": { "type": "string", "maxLength": 32 },
+        "mediaType": { "type": "string", "enum": ["movie", "tv"] },
+        "title": { "type": "string", "maxLength": 300 },
+        "posterPath": { "type": "string", "maxLength": 300 },
+        "backdropPath": { "type": "string", "maxLength": 300 },
+        "releaseYear": { "type": "string", "maxLength": 16 },
+        "rating": { "type": "number" },
+        "runtime": { "type": "number" },
+        "genresJson": { "type": "string", "maxLength": 2000 },
+        "providersJson": { "type": "string", "maxLength": 4000 },
+        "safetyStatus": { "type": "string", "enum": ["safe", "warn", "blocked", "unknown"] },
+        "priorityPinned": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 600 },
+        "addedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "mediaKey", "tmdbId", "mediaType", "title", "releaseYear", "rating", "runtime", "priorityPinned", "note", "addedAt", "updatedAt"]
+    },
+    "DiaryLog": {
+      "title": "DiaryLog",
+      "description": "Monthly-grouped Letterboxd-style watch log entry.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "logId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaKey": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tmdbId": { "type": "number" },
+        "mediaType": { "type": "string", "enum": ["movie", "tv"] },
+        "title": { "type": "string", "maxLength": 300 },
+        "posterPath": { "type": "string", "maxLength": 300 },
+        "releaseYear": { "type": "string", "maxLength": 16 },
+        "runtime": { "type": "number" },
+        "genresJson": { "type": "string", "maxLength": 2000 },
+        "watchDate": { "type": "string", "maxLength": 32 },
+        "isRewatch": { "type": "boolean" },
+        "starRating": { "type": "number" },
+        "sentiment": { "type": "string", "enum": ["", "loved", "meh", "skip"] },
+        "tagsJson": { "type": "string", "maxLength": 1500 },
+        "review": { "type": "string", "maxLength": 4000 },
+        "hasSpoilers": { "type": "boolean" },
+        "scope": { "type": "string", "enum": ["movie", "season", "show"] },
+        "seasonNumber": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "logId", "mediaKey", "tmdbId", "mediaType", "title", "watchDate", "isRewatch", "starRating", "sentiment", "tagsJson", "review", "hasSpoilers", "scope", "completed", "updatedAt"]
+    },
+    "CustomList": {
+      "title": "CustomList",
+      "description": "Custom ranked or unranked list of titles.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "isRanked": { "type": "boolean" },
+        "itemsJson": { "type": "string", "maxLength": 60000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "listId", "name", "description", "isRanked", "itemsJson", "createdAt", "updatedAt"]
+    },
+    "MediaProgress": {
+      "title": "MediaProgress",
+      "description": "Continue Watching playback position and watched TV episodes.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaKey": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tmdbId": { "type": "number" },
+        "mediaType": { "type": "string", "enum": ["movie", "tv"] },
+        "title": { "type": "string", "maxLength": 300 },
+        "posterPath": { "type": "string", "maxLength": 300 },
+        "backdropPath": { "type": "string", "maxLength": 300 },
+        "seasonNumber": { "type": "number" },
+        "episodeNumber": { "type": "number" },
+        "episodeTitle": { "type": "string", "maxLength": 200 },
+        "progressSeconds": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "watchedEpisodesJson": { "type": "string", "maxLength": 40000 },
+        "lastWatchedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "mediaKey", "tmdbId", "mediaType", "title", "seasonNumber", "episodeNumber", "progressSeconds", "durationSeconds", "watchedEpisodesJson", "lastWatchedAt", "updatedAt"]
+    },
+    "SafetyOverride": {
+      "title": "SafetyOverride",
+      "description": "Manual safety verdict override and custom scene skip timestamps.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaKey": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "overrideStatus": { "type": "string", "enum": ["", "safe", "warn", "blocked"] },
+        "note": { "type": "string", "maxLength": 600 },
+        "skipsJson": { "type": "string", "maxLength": 20000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "mediaKey", "overrideStatus", "note", "skipsJson", "updatedAt"]
+    },
+    "WatchRoom": {
+      "title": "WatchRoom",
+      "description": "Real-time Watch Together room for linking watch time across devices.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string", "maxLength": 24, "pattern": "^[A-Z0-9]+$" },
+        "hostUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaKey": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaType": { "type": "string", "enum": ["movie", "tv"] },
+        "tmdbId": { "type": "number" },
+        "title": { "type": "string", "maxLength": 300 },
+        "seasonNumber": { "type": "number" },
+        "episodeNumber": { "type": "number" },
+        "serverId": { "type": "string", "maxLength": 80 },
+        "isPlaying": { "type": "boolean" },
+        "positionSeconds": { "type": "number" },
+        "anchorTimestampMs": { "type": "number" },
+        "lastActionBy": { "type": "string", "maxLength": 128 },
+        "lastActionLabel": { "type": "string", "maxLength": 160 },
+        "participantCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomCode", "hostUid", "mediaKey", "mediaType", "tmdbId", "title", "seasonNumber", "episodeNumber", "serverId", "isPlaying", "positionSeconds", "anchorTimestampMs", "lastActionBy", "lastActionLabel", "participantCount", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{ownerUid}/meta/{docId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "Workspace settings document (docId = 'settings')."
+    },
+    "/workspaces/{ownerUid}/watchlist/{mediaKey}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "Shared watchlist entries owned by ownerUid."
+    },
+    "/workspaces/{ownerUid}/diary/{logId}": {
+      "schema": { "$ref": "#/entities/DiaryLog" },
+      "description": "Diary logs owned by ownerUid."
+    },
+    "/workspaces/{ownerUid}/lists/{listId}": {
+      "schema": { "$ref": "#/entities/CustomList" },
+      "description": "Custom lists owned by ownerUid."
+    },
+    "/workspaces/{ownerUid}/progress/{mediaKey}": {
+      "schema": { "$ref": "#/entities/MediaProgress" },
+      "description": "Continue Watching progress & watched TV episodes."
+    },
+    "/workspaces/{ownerUid}/overrides/{mediaKey}": {
+      "schema": { "$ref": "#/entities/SafetyOverride" },
+      "description": "Manual safety overrides and custom skip timestamps."
+    },
+    "/watchRooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/WatchRoom" },
+      "description": "Real-time Watch Together synced playback rooms keyed by short uppercase room code."
+    }
+  }
+}
