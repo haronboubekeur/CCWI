@@ -57,10 +57,11 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
     getSafety,
     updateWatchlistItem,
     removeFromWatchlist,
+    bulkRemoveFromWatchlist,
     activeProfile,
     otherWatchlistKeys,
     otherProfileName,
-    addItemToList,
+    addItemsToList,
     pushToast,
   } = useApp();
 
@@ -114,7 +115,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
           const d = Number(decadeFilter);
           if (!y || y < d || y > d + 9) return false;
         }
-        if (maxRuntime > 0 && item.runtime > 0 && item.runtime > maxRuntime) return false;
+        if (maxRuntime > 0 && (!item.runtime || item.runtime > maxRuntime)) return false;
         if (serviceFilter && !item.providers?.includes(serviceFilter)) return false;
         if (safetyFilter !== 'all' && getSafety(item.mediaKey).status !== safetyFilter) return false;
         return true;
@@ -271,30 +272,27 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
 
   const handleBulkAddToList = () => {
     if (!bulkListId) return;
-    selectedKeys.forEach((key) => {
-      const item = workspace.watchlist[key];
-      if (!item) return;
-      addItemToList(bulkListId, {
+    const refs = Array.from(selectedKeys)
+      .map((key) => workspace.watchlist[key])
+      .filter((item): item is WatchlistItem => Boolean(item))
+      .map((item) => ({
         mediaKey: item.mediaKey,
         tmdbId: item.tmdbId,
         mediaType: item.mediaType,
         title: item.title,
         posterPath: item.posterPath,
         releaseYear: item.releaseYear,
-      });
-    });
-    const listName = workspace.lists[bulkListId]?.name || 'list';
-    pushToast(`Added ${selectedKeys.size} titles to "${listName}".`, 'success');
+      }));
+    addItemsToList(bulkListId, refs);
     setSelectedKeys(new Set());
     setBulkListId('');
   };
 
   const handleBulkRemove = () => {
-    const count = selectedKeys.size;
-    Array.from(selectedKeys).forEach((key) => removeFromWatchlist(key));
+    const keys = Array.from(selectedKeys);
+    bulkRemoveFromWatchlist(keys);
     setSelectedKeys(new Set());
     setSelectMode(false);
-    pushToast(`Removed ${count} titles.`, 'info');
   };
 
   const handlePickRandom = () => {

@@ -181,8 +181,10 @@ export function buildTasteProfile(workspace: WorkspaceState): TasteProfile {
         runtimeWeightTotal += signal * weight;
       }
     }
-    typeSum += (log.mediaType === 'tv' ? 1 : -1) * Math.max(0.15, signal) * weight;
-    typeWeight += Math.max(0.15, Math.abs(signal)) * weight;
+    if (Math.abs(signal) > 0.05) {
+      typeSum += (log.mediaType === 'tv' ? 1 : -1) * signal * weight;
+      typeWeight += Math.abs(signal) * weight;
+    }
 
     // Seed eligibility
     if (log.starRating >= 4 || log.sentiment === 'loved' || log.isRewatch) {

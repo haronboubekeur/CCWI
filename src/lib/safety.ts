@@ -78,12 +78,42 @@ export const DEFAULT_SERVERS: EmbedServerConfig[] = [
   {
     id: 'videasy',
     name: 'Videasy',
-    movieTemplate: 'https://videasy.xyz/embed/movie/{tmdbId}?theme=f472b6&autoplay=false&startAt={startAt}',
-    tvTemplate: 'https://videasy.xyz/embed/tv/{tmdbId}/{season}/{episode}?theme=f472b6&autoplay=false&startAt={startAt}',
+    movieTemplate: 'https://player.videasy.org/movie/{tmdbId}?color=f472b6&progress={startAt}',
+    tvTemplate: 'https://player.videasy.org/tv/{tmdbId}/{season}/{episode}?color=f472b6&nextEpisode=true&episodeSelector=true&progress={startAt}',
     enabled: true,
     order: 3,
     sandbox: false,
-    qualityTag: 'Low Clutter',
+    qualityTag: 'Modern UI',
+  },
+  {
+    id: 'vidsrc-xyz',
+    name: 'VidSrc XYZ',
+    movieTemplate: 'https://vidsrc.xyz/embed/movie/{tmdbId}',
+    tvTemplate: 'https://vidsrc.xyz/embed/tv/{tmdbId}/{season}/{episode}',
+    enabled: true,
+    order: 4,
+    sandbox: false,
+    qualityTag: 'Reliable Mirror',
+  },
+  {
+    id: 'multiembed',
+    name: 'MultiEmbed',
+    movieTemplate: 'https://multiembed.mov/?video_id={tmdbId}&tmdb=1',
+    tvTemplate: 'https://multiembed.mov/?video_id={tmdbId}&tmdb=1&s={season}&e={episode}',
+    enabled: true,
+    order: 5,
+    sandbox: false,
+    qualityTag: 'Multi-Source',
+  },
+  {
+    id: 'moviesapi',
+    name: 'MoviesAPI',
+    movieTemplate: 'https://moviesapi.club/movie/{tmdbId}',
+    tvTemplate: 'https://moviesapi.club/tv/{tmdbId}-{season}-{episode}',
+    enabled: true,
+    order: 6,
+    sandbox: false,
+    qualityTag: 'Direct HD',
   },
   {
     id: 'autoembed',
@@ -91,9 +121,19 @@ export const DEFAULT_SERVERS: EmbedServerConfig[] = [
     movieTemplate: 'https://player.autoembed.cc/embed/movie/{tmdbId}',
     tvTemplate: 'https://player.autoembed.cc/embed/tv/{tmdbId}/{season}/{episode}',
     enabled: true,
-    order: 4,
+    order: 7,
     sandbox: false,
-    qualityTag: 'Backup',
+    qualityTag: 'Auto Backup',
+  },
+  {
+    id: 'vidsrc-me',
+    name: 'VidSrc ME',
+    movieTemplate: 'https://vidsrc.me/embed/movie?tmdb={tmdbId}',
+    tvTemplate: 'https://vidsrc.me/embed/tv?tmdb={tmdbId}&season={season}&episode={episode}',
+    enabled: true,
+    order: 8,
+    sandbox: false,
+    qualityTag: 'Classic Mirror',
   },
   {
     id: 'vidsrc-icu',
@@ -101,7 +141,17 @@ export const DEFAULT_SERVERS: EmbedServerConfig[] = [
     movieTemplate: 'https://vidsrc.icu/embed/movie/{tmdbId}',
     tvTemplate: 'https://vidsrc.icu/embed/tv/{tmdbId}/{season}/{episode}',
     enabled: true,
-    order: 5,
+    order: 9,
+    sandbox: false,
+    qualityTag: 'Backup',
+  },
+  {
+    id: 'vidsrc-to',
+    name: 'VidSrc TO',
+    movieTemplate: 'https://vidsrc.to/embed/movie/{tmdbId}',
+    tvTemplate: 'https://vidsrc.to/embed/tv/{tmdbId}/{season}/{episode}',
+    enabled: true,
+    order: 10,
     sandbox: false,
     qualityTag: 'Backup',
   },
@@ -111,25 +161,45 @@ export const DEFAULT_SERVERS: EmbedServerConfig[] = [
     movieTemplate: 'https://embed.su/embed/movie/{tmdbId}',
     tvTemplate: 'https://embed.su/embed/tv/{tmdbId}/{season}/{episode}',
     enabled: true,
-    order: 6,
+    order: 11,
     sandbox: false,
     qualityTag: 'Backup',
+  },
+  {
+    id: '2embed',
+    name: '2Embed',
+    movieTemplate: 'https://www.2embed.cc/embed/{tmdbId}',
+    tvTemplate: 'https://www.2embed.cc/embedtv/{tmdbId}&s={season}&e={episode}',
+    enabled: true,
+    order: 12,
+    sandbox: false,
+    qualityTag: 'Large Archive',
+  },
+  {
+    id: '111movies',
+    name: '111Movies',
+    movieTemplate: 'https://111movies.com/movie/{tmdbId}',
+    tvTemplate: 'https://111movies.com/tv/{tmdbId}/{season}/{episode}',
+    enabled: true,
+    order: 13,
+    sandbox: false,
+    qualityTag: 'Alt Mirror',
   },
 ];
 
 /**
- * Non-destructively upgrades legacy saved server arrays so VidFast (and Videasy / IMDb VidSrc CC)
- * are available and VidFast stays #1 without deleting custom user servers.
+ * Non-destructively upgrades legacy saved server arrays so VidFast stays #1,
+ * outdated domains (like videasy.xyz / wrong vidsrc.cc param) are repaired,
+ * and any newly added default backup servers are appended without deleting custom user servers.
  */
 export function upgradeServersWithBestDefaults(existing: EmbedServerConfig[]): EmbedServerConfig[] {
   if (!Array.isArray(existing) || existing.length === 0) {
     return DEFAULT_SERVERS.map((s) => ({ ...s }));
   }
-  const hasVidFast = existing.some((s) => s.id === 'vidfast' || s.movieTemplate.includes('vidfast'));
-  const hasVideasy = existing.some((s) => s.id === 'videasy' || s.movieTemplate.includes('videasy'));
+
   const normalized = existing.map((s) => {
-    // Fix legacy vidsrc-to entry that mistakenly sent tmdbId to v2
-    if (s.id === 'vidsrc-to' || s.movieTemplate.includes('vidsrc.cc/v2/embed/movie/{tmdbId}')) {
+    // Fix legacy vidsrc.cc entry that mistakenly sent tmdbId to v2
+    if (s.movieTemplate.includes('vidsrc.cc/v2/embed/movie/{tmdbId}')) {
       return {
         ...s,
         id: 'vidsrc-cc',
@@ -140,18 +210,27 @@ export function upgradeServersWithBestDefaults(existing: EmbedServerConfig[]): E
         qualityTag: 'IMDb Match',
       };
     }
+    // Upgrade outdated videasy.xyz domain to player.videasy.org
+    if (s.id === 'videasy' || s.movieTemplate.includes('videasy.xyz')) {
+      return {
+        ...s,
+        id: 'videasy',
+        name: s.name || 'Videasy',
+        movieTemplate: 'https://player.videasy.org/movie/{tmdbId}?color=f472b6&progress={startAt}',
+        tvTemplate: 'https://player.videasy.org/tv/{tmdbId}/{season}/{episode}?color=f472b6&nextEpisode=true&episodeSelector=true&progress={startAt}',
+        qualityTag: 'Modern UI',
+      };
+    }
     return { ...s };
   });
 
-  if (hasVidFast && hasVideasy) {
+  const existingIds = new Set(normalized.map((s) => s.id));
+  const additions = DEFAULT_SERVERS.filter((def) => !existingIds.has(def.id)).map((def) => ({ ...def }));
+
+  if (additions.length === 0) {
     return normalized;
   }
 
-  const additions: EmbedServerConfig[] = [];
-  if (!hasVidFast) additions.push({ ...DEFAULT_SERVERS[0] });
-  if (!hasVideasy) additions.push({ ...DEFAULT_SERVERS[3] });
-
-  // Place VidFast first, keep user's existing servers, then append missing recommended backups
   const firstVidFast = additions.filter((a) => a.id === 'vidfast');
   const others = additions.filter((a) => a.id !== 'vidfast');
   return [...firstVidFast, ...normalized, ...others].map((s, idx) => ({ ...s, order: idx }));
@@ -424,11 +503,11 @@ export function resolveEmbedUrl(
   }
   const safeStart = Math.max(0, Math.floor(startAtSeconds || 0));
   return template
-    .replace('{tmdbId}', String(tmdbId))
-    .replace('{imdbId}', hasRealImdb ? String(imdbId) : String(tmdbId))
-    .replace('{season}', String(season))
-    .replace('{episode}', String(episode))
-    .replace('{startAt}', String(safeStart));
+    .replaceAll('{tmdbId}', String(tmdbId))
+    .replaceAll('{imdbId}', hasRealImdb ? String(imdbId) : String(tmdbId))
+    .replaceAll('{season}', String(season))
+    .replaceAll('{episode}', String(episode))
+    .replaceAll('{startAt}', String(safeStart));
 }
 
 export function formatRuntime(minutes?: number): string {

@@ -23,6 +23,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ open, onClose, onSelec
   const [people, setPeople] = useState<PersonResult[]>([]);
   const [correctedFrom, setCorrectedFrom] = useState<string | undefined>();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     if (open) {
@@ -46,21 +47,29 @@ export const SearchModal: React.FC<SearchModalProps> = ({ open, onClose, onSelec
   }, [open, onClose]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      requestIdRef.current += 1;
+      setLoading(false);
+      return;
+    }
     const trimmed = query.trim();
     if (trimmed.length < 2) {
+      requestIdRef.current += 1;
       setMovies([]);
       setTv([]);
       setPeople([]);
       setError(null);
       setCorrectedFrom(undefined);
+      setLoading(false);
       return;
     }
+    const reqId = ++requestIdRef.current;
     const timer = window.setTimeout(async () => {
       setLoading(true);
       setError(null);
       try {
         const res = await searchMultiGrouped(trimmed);
+        if (requestIdRef.current !== reqId) return;
         setMovies(res.movies);
         setTv(res.tv);
         setPeople(res.people);
@@ -70,9 +79,10 @@ export const SearchModal: React.FC<SearchModalProps> = ({ open, onClose, onSelec
           void ensureDtddLookup(item);
         });
       } catch (err) {
+        if (requestIdRef.current !== reqId) return;
         setError(err instanceof Error ? err.message : 'Search failed.');
       } finally {
-        setLoading(false);
+        if (requestIdRef.current === reqId) setLoading(false);
       }
     }, 280);
     return () => window.clearTimeout(timer);

@@ -484,6 +484,10 @@ const AppShell: React.FC = () => {
         initialEpisode={playerState.episode}
         preferTrailer={playerState.preferTrailer}
         onClose={() => setPlayerState((p) => ({ ...p, open: false }))}
+        onOpenSettings={() => {
+          setPlayerState((p) => ({ ...p, open: false }));
+          setRoute('settings');
+        }}
         onSwitchMedia={(mediaType, tmdbId, s, ep) => {
           openPlay(
             {

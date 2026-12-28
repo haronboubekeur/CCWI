@@ -145,6 +145,7 @@ interface AppContextValue {
   toggleWatchlist: (item: MediaSummary | MediaDetail) => void;
   updateWatchlistItem: (mediaKey: string, patch: Partial<Pick<WatchlistItem, 'priorityPinned' | 'note'>>) => void;
   removeFromWatchlist: (mediaKey: string) => void;
+  bulkRemoveFromWatchlist: (mediaKeys: string[]) => void;
 
   // Diary
   addDiaryLog: (log: Omit<DiaryLog, 'logId'> & { logId?: string }) => void;
@@ -154,10 +155,11 @@ interface AppContextValue {
   confirmRemoveCompleted: () => void;
 
   // Custom Lists
-  createList: (name: string, description: string, isRanked: boolean) => string;
+  createList: (name: string, description: string, isRanked: boolean, initialItems?: CustomListItemRef[]) => string;
   updateList: (listId: string, patch: Partial<Pick<CustomList, 'name' | 'description' | 'isRanked' | 'items'>>) => void;
   deleteList: (listId: string) => void;
   addItemToList: (listId: string, item: CustomListItemRef) => void;
+  addItemsToList: (listId: string, items: CustomListItemRef[]) => void;
   removeItemFromList: (listId: string, mediaKey: string) => void;
 
   // Progress / Continue Watching
@@ -288,6 +290,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (savedTheme === 'dark' || savedTheme === 'light') ws.settings.theme = savedTheme;
     return ws;
   });
+  const workspaceRef = useRef<WorkspaceState>(workspace);
+  useEffect(() => {
+    workspaceRef.current = workspace;
+  }, [workspace]);
+
+  const profilesRef = useRef<UserProfileMeta[]>(profiles);
+  useEffect(() => {
+    profilesRef.current = profiles;
+  }, [profiles]);
 
   const [hasRecoverableDraft, setHasRecoverableDraft] = useState(false);
   const recoverableDraftRef = useRef<WorkspaceState | null>(null);
@@ -531,7 +542,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await saveWorkspaceDiff(user.uid, committed, snapshotToCommit, activeProfileId);
       setCommitted(snapshotToCommit);
       setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-      localStorage.removeItem(draftKey);
+      if (workspaceRef.current === snapshotToCommit) {
+        localStorage.removeItem(draftKey);
+      }
       setHasRecoverableDraft(false);
       recoverableDraftRef.current = null;
       pushToast('Saved to cloud.', 'success');
@@ -569,16 +582,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateProfileMeta = useCallback(
     async (profileId: string, patch: Partial<Omit<UserProfileMeta, 'id'>>) => {
-      let updated: UserProfileMeta | null = null;
-      setProfiles((prev) => {
-        const next = prev.map((p) => {
-          if (p.id !== profileId) return p;
-          updated = { ...p, ...patch };
-          return updated;
-        });
-        localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(next));
-        return next;
-      });
+      const currentList = profilesRef.current;
+      const target = currentList.find((p) => p.id === profileId);
+      const updated: UserProfileMeta | null = target ? { ...target, ...patch } : null;
+      const nextList = updated
+        ? currentList.map((p) => (p.id === profileId ? updated : p))
+        : currentList;
+      profilesRef.current = nextList;
+      setProfiles(nextList);
+      try {
+        localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(nextList));
+      } catch {
+        // Ignore storage quota errors
+      }
       if (user && updated) {
         try {
           await saveProfileMetaToFirestore(user.uid, updated);
@@ -799,6 +815,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [workspace.watchlist, mutateWorkspace, showUndo]
   );
 
+  const bulkRemoveFromWatchlist = useCallback(
+    (mediaKeys: string[]) => {
+      const removed: WatchlistItem[] = [];
+      for (const k of mediaKeys) {
+        const item = workspaceRef.current.watchlist[k];
+        if (item) removed.push(item);
+      }
+      if (removed.length === 0) return;
+      const removeSet = new Set(removed.map((r) => r.mediaKey));
+      mutateWorkspace((prev) => {
+        const nextWl = { ...prev.watchlist };
+        for (const k of removeSet) delete nextWl[k];
+        return { ...prev, watchlist: nextWl };
+      });
+      const label =
+        removed.length === 1
+          ? `Removed "${removed[0].title}" from Watchlist`
+          : `Removed ${removed.length} titles from Watchlist`;
+      showUndo(label, () => {
+        mutateWorkspace((prev) => {
+          const nextWl = { ...prev.watchlist };
+          for (const item of removed) nextWl[item.mediaKey] = item;
+          return { ...prev, watchlist: nextWl };
+        });
+      });
+    },
+    [mutateWorkspace, showUndo]
+  );
+
   const toggleWatchlist = useCallback(
     (item: MediaSummary | MediaDetail) => {
       const key = item.mediaKey || makeMediaKey(item.mediaType, item.tmdbId);
@@ -897,21 +942,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [completionPrompt, removeFromWatchlist]);
 
   const createList = useCallback(
-    (name: string, description: string, isRanked: boolean): string => {
+    (name: string, description: string, isRanked: boolean, initialItems: CustomListItemRef[] = []): string => {
       const listId = `list_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const seen = new Set<string>();
+      const deduped = initialItems.filter((item) => {
+        if (seen.has(item.mediaKey)) return false;
+        seen.add(item.mediaKey);
+        return true;
+      });
       const list: CustomList = {
         listId,
         name: name.trim() || 'Untitled List',
         description: description.trim(),
         isRanked,
-        items: [],
+        items: deduped,
         createdAt: new Date().toISOString(),
       };
       mutateWorkspace((prev) => ({
         ...prev,
         lists: { ...prev.lists, [listId]: list },
       }));
-      pushToast(`Created list "${list.name}".`, 'success');
+      pushToast(
+        deduped.length > 0
+          ? `Created list "${list.name}" with ${deduped.length} title${deduped.length === 1 ? '' : 's'}.`
+          : `Created list "${list.name}".`,
+        'success'
+      );
       return listId;
     },
     [mutateWorkspace, pushToast]
@@ -952,16 +1008,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addItemToList = useCallback(
     (listId: string, item: CustomListItemRef) => {
-      const cur = workspace.lists[listId];
-      if (!cur) return;
-      if (cur.items.some((i) => i.mediaKey === item.mediaKey)) {
-        pushToast(`Already in "${cur.name}".`, 'info');
+      const known = workspaceRef.current.lists[listId];
+      if (known && known.items.some((i) => i.mediaKey === item.mediaKey)) {
+        pushToast(`Already in "${known.name}".`, 'info');
         return;
       }
-      updateList(listId, { items: [...cur.items, item] });
-      pushToast(`Added "${item.title}" to "${cur.name}".`, 'success');
+      mutateWorkspace((prev) => {
+        const cur = prev.lists[listId];
+        if (!cur || cur.items.some((i) => i.mediaKey === item.mediaKey)) return prev;
+        return {
+          ...prev,
+          lists: { ...prev.lists, [listId]: { ...cur, items: [...cur.items, item] } },
+        };
+      });
+      pushToast(`Added "${item.title}" to "${known?.name || 'list'}".`, 'success');
     },
-    [workspace.lists, updateList, pushToast]
+    [mutateWorkspace, pushToast]
+  );
+
+  const addItemsToList = useCallback(
+    (listId: string, items: CustomListItemRef[]) => {
+      if (items.length === 0) return;
+      const known = workspaceRef.current.lists[listId];
+      const existingKeys = new Set(known?.items.map((i) => i.mediaKey) || []);
+      const uniqueNewCount = items.filter((item) => {
+        if (existingKeys.has(item.mediaKey)) return false;
+        existingKeys.add(item.mediaKey);
+        return true;
+      }).length;
+      mutateWorkspace((prev) => {
+        const cur = prev.lists[listId];
+        if (!cur) return prev;
+        const seen = new Set(cur.items.map((i) => i.mediaKey));
+        const additions = items.filter((item) => {
+          if (seen.has(item.mediaKey)) return false;
+          seen.add(item.mediaKey);
+          return true;
+        });
+        if (additions.length === 0) return prev;
+        return {
+          ...prev,
+          lists: { ...prev.lists, [listId]: { ...cur, items: [...cur.items, ...additions] } },
+        };
+      });
+      const listName = known?.name || 'list';
+      if (known && uniqueNewCount === 0) {
+        pushToast(`Selected titles are already in "${listName}".`, 'info');
+      } else {
+        const n = known ? uniqueNewCount : items.length;
+        pushToast(`Added ${n} title${n === 1 ? '' : 's'} to "${listName}".`, 'success');
+      }
+    },
+    [mutateWorkspace, pushToast]
   );
 
   const removeItemFromList = useCallback(
@@ -1182,20 +1280,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const importJson = useCallback(
     (jsonText: string): { ok: boolean; error?: string } => {
+      const isPlainObj = (v: unknown): v is Record<string, unknown> =>
+        Boolean(v && typeof v === 'object' && !Array.isArray(v));
       try {
         const parsed = JSON.parse(jsonText) as { workspace?: Partial<WorkspaceState> } & Partial<WorkspaceState>;
         const ws = parsed.workspace || parsed;
-        if (!ws || typeof ws !== 'object' || !ws.watchlist || !ws.diary) {
+        if (!isPlainObj(ws) || !isPlainObj(ws.watchlist) || !isPlainObj(ws.diary)) {
           return { ok: false, error: 'Invalid backup format. Expected ccwi JSON export.' };
         }
         const defaults = createEmptyWorkspace();
+        const incomingSettings = isPlainObj(ws.settings) ? (ws.settings as Partial<WorkspaceSettings>) : {};
         setWorkspace({
-          settings: { ...defaults.settings, ...(ws.settings || {}) },
-          watchlist: ws.watchlist || {},
-          diary: ws.diary || {},
-          lists: ws.lists || {},
-          progress: ws.progress || {},
-          overrides: ws.overrides || {},
+          settings: {
+            ...defaults.settings,
+            ...incomingSettings,
+            servers: upgradeServersWithBestDefaults(
+              Array.isArray(incomingSettings.servers) ? incomingSettings.servers : []
+            ),
+            categoryRules: isPlainObj(incomingSettings.categoryRules)
+              ? { ...defaults.settings.categoryRules, ...(incomingSettings.categoryRules as WorkspaceSettings['categoryRules']) }
+              : defaults.settings.categoryRules,
+            serverStats: isPlainObj(incomingSettings.serverStats)
+              ? (incomingSettings.serverStats as WorkspaceSettings['serverStats'])
+              : {},
+            fourFavorites: Array.isArray(incomingSettings.fourFavorites)
+              ? incomingSettings.fourFavorites.filter(isPlainObj).slice(0, 4) as unknown as FavoriteSlot[]
+              : [],
+          },
+          watchlist: ws.watchlist as WorkspaceState['watchlist'],
+          diary: ws.diary as WorkspaceState['diary'],
+          lists: isPlainObj(ws.lists) ? (ws.lists as WorkspaceState['lists']) : {},
+          progress: isPlainObj(ws.progress) ? (ws.progress as WorkspaceState['progress']) : {},
+          overrides: isPlainObj(ws.overrides) ? (ws.overrides as WorkspaceState['overrides']) : {},
         });
         pushToast('Backup staged. Review changes and click Save to commit.', 'info');
         return { ok: true };
@@ -1371,6 +1487,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toggleWatchlist,
     updateWatchlistItem,
     removeFromWatchlist,
+    bulkRemoveFromWatchlist,
     addDiaryLog,
     deleteDiaryLog,
     completionPrompt,
@@ -1380,6 +1497,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updateList,
     deleteList,
     addItemToList,
+    addItemsToList,
     removeItemFromList,
     saveProgress,
     toggleEpisodeWatched,

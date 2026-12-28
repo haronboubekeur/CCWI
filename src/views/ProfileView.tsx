@@ -111,8 +111,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onOpenDetail, onOpenSe
 
   const chooseFavorite = (slotIndex: number, fav: FavoriteSlot) => {
     const next = [...favorites];
-    while (next.length <= slotIndex) next.push(fav);
-    next[slotIndex] = fav;
+    const existingIdx = next.findIndex((f) => f.mediaKey === fav.mediaKey);
+    if (existingIdx !== -1) {
+      setPickingSlot(null);
+      return;
+    }
+    if (slotIndex < next.length) {
+      next[slotIndex] = fav;
+    } else {
+      next.push(fav);
+    }
     setFourFavorites(next.slice(0, 4));
     setPickingSlot(null);
   };

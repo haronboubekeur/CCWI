@@ -20,7 +20,7 @@ export const SurpriseDoubleModal: React.FC<SurpriseDoubleModalProps> = ({
   onPlay,
   onOpenDetail,
 }) => {
-  const { workspace, getSafety, toggleWatchlist, isInWatchlist, createList, addItemToList } = useApp();
+  const { workspace, getSafety, toggleWatchlist, isInWatchlist, createList } = useApp();
   const [mode, setMode] = useState<'surprise' | 'double'>('surprise');
   const [mediaFilter, setMediaFilter] = useState<'all' | 'movie' | 'tv'>('all');
   const [genreFilter, setGenreFilter] = useState('');
@@ -84,20 +84,18 @@ export const SurpriseDoubleModal: React.FC<SurpriseDoubleModalProps> = ({
 
   const saveDoubleAsList = () => {
     if (!pair) return;
-    const id = createList(
+    createList(
       `Double Feature: ${new Date().toLocaleDateString()}`,
       `${pair[0].title} + ${pair[1].title}`,
-      true
-    );
-    pair.forEach((p) =>
-      addItemToList(id, {
+      true,
+      pair.map((p) => ({
         mediaKey: p.mediaKey,
         tmdbId: p.tmdbId,
         mediaType: p.mediaType,
         title: p.title,
         posterPath: p.posterPath,
         releaseYear: p.releaseYear,
-      })
+      }))
     );
   };
 

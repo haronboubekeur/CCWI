@@ -190,6 +190,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [activeProviderId, setActiveProviderId] = useState<number>(0);
   const [moodItems, setMoodItems] = useState<MediaSummary[]>([]);
   const [moodLoading, setMoodLoading] = useState(false);
+  const catalogReqRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Progressively mount lower catalog shelves as user scrolls (keeps Xbox / TV RAM & DOM light)
   useEffect(() => {
@@ -214,8 +223,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   useEffect(() => {
     if ((!selectedMood && !selectedProvider) || !health.tmdbConfigured) {
       setMoodItems([]);
+      setMoodLoading(false);
       return;
     }
+    let cancelled = false;
     setMoodLoading(true);
     const endpoint = selectedMood?.endpoint || 'discover/movie';
     const mediaType: MediaType = selectedMood?.mediaType || 'movie';
@@ -227,12 +238,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
       query.watch_region = 'US';
     }
     fetchCatalogPage(endpoint, 1, mediaType, query)
-      .then((res) => setMoodItems(res.items))
-      .catch(() => setMoodItems([]))
-      .finally(() => setMoodLoading(false));
+      .then((res) => {
+        if (!cancelled) setMoodItems(res.items);
+      })
+      .catch(() => {
+        if (!cancelled) setMoodItems([]);
+      })
+      .finally(() => {
+        if (!cancelled) setMoodLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedMood, selectedProvider, health.tmdbConfigured]);
 
   const loadCatalog = async () => {
+    const reqId = ++catalogReqRef.current;
     setLoadingRows(true);
     setRowErrors({});
     const nextRows: Record<string, MediaSummary[]> = {};
@@ -247,6 +268,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         }
       })
     );
+    if (!mountedRef.current || catalogReqRef.current !== reqId) return;
     setRows(nextRows);
     setRowErrors(nextErrs);
     setLoadingRows(false);

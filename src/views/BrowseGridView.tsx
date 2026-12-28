@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { fetchCatalogPage } from '../lib/api';
 import { BrowseParams, MediaSummary } from '../types';
@@ -26,27 +26,43 @@ export const BrowseGridView: React.FC<BrowseGridViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const reqIdRef = useRef(0);
 
   useEffect(() => {
+    const reqId = ++reqIdRef.current;
+    let cancelled = false;
     setLoading(true);
     setError(null);
     setItems([]);
     setPage(1);
+    setTotalPages(1);
+    setLoadingMore(false);
     fetchCatalogPage(params.endpoint, 1, params.mediaType || 'movie', params.query)
       .then((res) => {
+        if (cancelled || reqIdRef.current !== reqId) return;
         setItems(res.items);
         setPage(res.page);
         setTotalPages(res.totalPages);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load catalog.'))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (cancelled || reqIdRef.current !== reqId) return;
+        setError(err instanceof Error ? err.message : 'Unable to load catalog.');
+      })
+      .finally(() => {
+        if (!cancelled && reqIdRef.current === reqId) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [params]);
 
   const loadMore = async () => {
     if (loadingMore || page >= totalPages) return;
+    const reqId = reqIdRef.current;
     setLoadingMore(true);
     try {
       const res = await fetchCatalogPage(params.endpoint, page + 1, params.mediaType || 'movie', params.query);
+      if (reqIdRef.current !== reqId) return;
       setItems((prev) => {
         const seen = new Set(prev.map((i) => i.mediaKey));
         return [...prev, ...res.items.filter((i) => !seen.has(i.mediaKey))];
@@ -54,9 +70,10 @@ export const BrowseGridView: React.FC<BrowseGridViewProps> = ({
       setPage(res.page);
       setTotalPages(res.totalPages);
     } catch (err) {
+      if (reqIdRef.current !== reqId) return;
       setError(err instanceof Error ? err.message : 'Could not load more items.');
     } finally {
-      setLoadingMore(false);
+      if (reqIdRef.current === reqId) setLoadingMore(false);
     }
   };
 

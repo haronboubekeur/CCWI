@@ -148,11 +148,21 @@ export const DetailModal: React.FC<DetailModalProps> = ({
 
   useEffect(() => {
     if (!detail || detail.mediaType !== 'tv') return;
+    let cancelled = false;
     setLoadingEps(true);
     fetchSeasonEpisodes(detail.tmdbId, selectedSeason)
-      .then(setEpisodes)
-      .catch(() => setEpisodes([]))
-      .finally(() => setLoadingEps(false));
+      .then((eps) => {
+        if (!cancelled) setEpisodes(eps);
+      })
+      .catch(() => {
+        if (!cancelled) setEpisodes([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingEps(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [detail, selectedSeason]);
 
   const active = detail || item;
@@ -776,12 +786,16 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                     const epCheck = epSafetyMap[epKey];
                     const epFlagged =
                       epCheck?.result?.matched
-                        ? epCheck.result.topics.filter(
-                            (t) =>
-                              t.yesSum > t.noSum &&
-                              t.yesSum + t.noSum >= workspace.settings.minVoteThreshold &&
+                        ? epCheck.result.topics.filter((t) => {
+                            const total = t.yesSum + t.noSum;
+                            const isFlagged =
+                              total >= workspace.settings.minVoteThreshold &&
+                              (t.yesSum > t.noSum || (t.yesSum >= 2 && t.yesSum / total >= 0.4));
+                            return (
+                              isFlagged &&
                               getEffectiveRuleLevel(t.name, t.category, t.isAnimal, workspace.settings.categoryRules, t.topicId) !== 'off'
-                          )
+                            );
+                          })
                         : [];
                     const thumb = tmdbImg(ep.still_path, 'w342');
                     return (

@@ -357,16 +357,30 @@ export const SettingsView: React.FC = () => {
               Use <code className="font-mono-num">{'{tmdbId}'}</code>, <code className="font-mono-num">{'{imdbId}'}</code>, <code className="font-mono-num">{'{season}'}</code>, <code className="font-mono-num">{'{episode}'}</code>, <code className="font-mono-num">{'{startAt}'}</code>. Sandbox stays off by default so VidFast works cleanly.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              updateSettings({ servers: DEFAULT_SERVERS.map((s) => ({ ...s })) });
-              pushToast('Restored VidFast-first best source stack.', 'success');
-            }}
-            className="text-xs font-semibold text-[var(--accent)] hover:underline whitespace-nowrap"
-          >
-            Restore Best Sources (VidFast #1)
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {Object.keys(settings.serverStats).length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  updateSettings({ serverStats: {} });
+                  pushToast('Cleared server reliability stats.', 'info');
+                }}
+                className="text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)] whitespace-nowrap"
+              >
+                Reset Stats
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                updateSettings({ servers: DEFAULT_SERVERS.map((s) => ({ ...s })) });
+                pushToast(`Restored all ${DEFAULT_SERVERS.length} sources (VidFast #1).`, 'success');
+              }}
+              className="text-xs font-semibold text-[var(--accent)] hover:underline whitespace-nowrap"
+            >
+              Restore All {DEFAULT_SERVERS.length} Sources (VidFast #1)
+            </button>
+          </div>
         </div>
 
         <div className="space-y-3">
